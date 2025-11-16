@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Notes App (New Theme)</title>
+
+  <style>
+    body {
+      font-family: "Segoe UI", sans-serif;
+      margin: 0;
+      padding: 0;
+      background: #e3e8f1;
+    }
+
+    h2 {
+      text-align: center;
+      padding: 20px;
+      background: #1f3c88;
+      color: white;
+      font-size: 26px;
+      margin: 0;
+    }
+
+    #container {
+      display: flex;
+      padding: 25px;
+      gap: 25px;
+    }
+
+    #sidebar {
+      width: 220px;
+      background: #ffffff;
+      padding: 15px;
+      border-radius: 10px;
+      box-shadow: 0px 2px 10px rgba(0,0,0,0.1);
+    }
+
+    #notesArea {
+      flex: 1;
+      background: #ffffff;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0px 2px 10px rgba(0,0,0,0.1);
+    }
+
+    .noteCard {
+      border: 1px solid #ccd5e0;
+      padding: 12px;
+      margin-bottom: 12px;
+      border-radius: 8px;
+      background: #f7f9fc;
+      font-size: 15px;
+    }
+
+    .btn {
+      padding: 8px 14px;
+      margin: 5px 0;
+      background: #1f3c88;
+      color: white;
+      border: none;
+      cursor: pointer;
+      border-radius: 6px;
+      font-size: 14px;
+      width: 100%;
+    }
+
+    .btn:hover {
+      background: #2b4fa8;
+    }
+
+    input, textarea, select {
+      width: 100%;
+      padding: 10px;
+      font-size: 14px;
+      margin-top: 6px;
+      margin-bottom: 14px;
+      border: 1px solid #bcc5d1;
+      border-radius: 6px;
+      background: #f2f5f9;
+    }
+
+    #modal {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.5);
+      display: none;
+      justify-content: center;
+      align-items: center;
+    }
+
+    #modalBox {
+      background: white;
+      padding: 25px;
+      width: 350px;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.25);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 7px;
+      background: #ffe29a;
+      border-radius: 4px;
+      font-size: 12px;
+      margin-left: 8px;
+      color: #8a6d00;
+    }
+
+    .meta {
+      color: #6a7485;
+      font-size: 12px;
+      margin-top: 8px;
+    }
+
+    .smallBtn {
+      padding: 6px 10px;
+      margin-right: 8px;
+      border-radius: 4px;
+      font-size: 13px;
+      cursor: pointer;
+      background: #1f3c88;
+      color: white;
+      border: none;
+      width: auto;
+    }
+
+    .delBtn {
+      background: #d72323;
+    }
+
+    .delBtn:hover {
+      background: #b71a1a;
+    }
+  </style>
+</head>
+
+<body>
+
+<h2>Notes App (New UI Theme)</h2>
+
+<div id="container">
+  
+  <!-- Sidebar -->
+  <div id="sidebar">
+    <h3>Categories</h3>
+    <button class="btn" onclick="openModal()">+ Add Note</button>
+
+    <button class="btn" onclick="showCategory('All')">All Notes</button>
+    <button class="btn" onclick="showCategory('Work')">Work</button>
+    <button class="btn" onclick="showCategory('Personal')">Personal</button>
+    <button class="btn" onclick="showCategory('Other')">Other</button>
+  </div>
+
+  <!-- Notes Section -->
+  <div id="notesArea">
+    <h3 id="heading">All Notes</h3>
+    <div id="notesList"></div>
+  </div>
+</div>
+
+
+<!-- Modal -->
+<div id="modal">
+  <div id="modalBox">
+
+    <h3 id="modalTitle">Add Note</h3>
+
+    <input type="hidden" id="editId">
+
+    <label>Title</label>
+    <input type="text" id="noteTitle">
+
+    <label>Description</label>
+    <textarea id="noteDesc"></textarea>
+
+    <label>Category</label>
+    <select id="noteCat">
+      <option>Work</option>
+      <option>Personal</option>
+      <option>Other</option>
+    </select>
+
+    <div style="text-align:right;">
+      <button class="smallBtn" onclick="saveNote()">Save</button>
+      <button class="smallBtn" style="background:#6c757d;" onclick="closeModal()">Cancel</button>
+    </div>
+
+  </div>
+</div>
+
+
+<script>
+  let notes = JSON.parse(localStorage.getItem("notesData")) || [];
+  let currentCategory = "All";
+
+  function saveToLocal() {
+    localStorage.setItem("notesData", JSON.stringify(notes));
+  }
+
+  function getBaseTitle(title) {
+    return title.replace(/\s\(\d+\)$/, "");
+  }
+
+  function openModal() {
+    document.getElementById("modal").style.display = "flex";
+    document.getElementById("modalTitle").innerText = "Add Note";
+    document.getElementById("editId").value = "";
+    document.getElementById("noteTitle").value = "";
+    document.getElementById("noteDesc").value = "";
+    document.getElementById("noteCat").value = "Work";
+  }
+
+  function closeModal() {
+    document.getElementById("modal").style.display = "none";
+  }
+
+  function saveNote() {
+    let title = document.getElementById("noteTitle").value.trim();
+    let desc = document.getElementById("noteDesc").value.trim();
+    let cat = document.getElementById("noteCat").value;
+    let editId = document.getElementById("editId").value;
+
+    if (!title || !desc) {
+      alert("Please fill all fields.");
+      return;
+    }
+
+    if (editId) {
+      editId = Number(editId);
+      let n = notes.find(n => n.id === editId);
+      if (n) {
+        n.title = title;
+        n.desc = desc;
+        n.category = cat;
+        n.date = new Date().toLocaleString();
+      }
+    } else {
+      notes.push({
+        id: Date.now(),
+        title,
+        desc,
+        category: cat,
+        date: new Date().toLocaleString()
+      });
+    }
+
+    saveToLocal();
+    closeModal();
+    displayNotes(currentCategory);
+  }
+
+  function deleteNote(id) {
+    if (confirm("Delete this note?")) {
+      notes = notes.filter(n => n.id !== id);
+      saveToLocal();
+      displayNotes(currentCategory);
+    }
+  }
+
+  function editNote(id) {
+    let n = notes.find(note => note.id === id);
+    if (!n) return;
+
+    openModal();
+    document.getElementById("modalTitle").innerText = "Edit Note";
+    document.getElementById("editId").value = id;
+    document.getElementById("noteTitle").value = n.title;
+    document.getElementById("noteDesc").value = n.desc;
+    document.getElementById("noteCat").value = n.category;
+  }
+
+  function displayNotes(cat) {
+    currentCategory = cat;
+    let list = document.getElementById("notesList");
+    list.innerHTML = "";
+
+    let filtered = (cat === "All") ? notes : notes.filter(n => n.category === cat);
+
+    document.getElementById("heading").innerText = cat + " Notes";
+
+    let baseCounts = {};
+    filtered.forEach(n => {
+      let base = getBaseTitle(n.title);
+      baseCounts[base] = (baseCounts[base] || 0) + 1;
+    });
+
+    filtered.forEach(n => {
+      let base = getBaseTitle(n.title);
+      let duplicate = baseCounts[base] > 1;
+
+      let card = document.createElement("div");
+      card.className = "noteCard";
+
+      card.innerHTML = `
+        <strong>${escapeHtml(n.title)}</strong>
+        ${duplicate ? "<span class='badge'>Duplicate Title</span>" : ""}
+        <div>${escapeHtml(n.desc)}</div>
+        <div class="meta">Category: ${n.category} | Date: ${n.date}</div>
+      `;
+
+      let btnEdit = document.createElement("button");
+      btnEdit.className = "smallBtn";
+      btnEdit.innerText = "Edit";
+      btnEdit.onclick = () => editNote(n.id);
+
+      let btnDel = document.createElement("button");
+      btnDel.className = "smallBtn delBtn";
+      btnDel.innerText = "Delete";
+      btnDel.onclick = () => deleteNote(n.id);
+
+      card.appendChild(btnEdit);
+      card.appendChild(btnDel);
+
+      list.appendChild(card);
+    });
+
+    if (filtered.length === 0) {
+      list.innerHTML = "<p>No notes in this category.</p>";
+    }
+  }
+
+  function showCategory(cat) {
+    displayNotes(cat);
+  }
+
+  function escapeHtml(text) {
+    return text.replace(/[&<>"']/g, c => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'
+    })[c]);
+  }
+
+  displayNotes("All");
+</script>
+
+</body>
+</html>
